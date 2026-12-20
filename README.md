@@ -28,5 +28,5 @@ Smart Move is a public transportation platform designed to make travelling easie
 The repository will contain the project's SRS document, UI/UX designs, and application source code.
 
 ## Team Members
-Muhammad Abdullah
-Wasiq Ahmad
+- Muhammad Abdullah
+- Wasiq Ahmad
