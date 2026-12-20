@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Smart Move – Your Smart Transit Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+
+<main class="phone" id="app">
+
+  <!-- ============ 1. LOGIN ============ -->
+  <section class="screen active" id="login" aria-label="Login">
+    <div class="login-hero">
+      <div class="logo logo-lg">
+        <img class="logo-icon" src="/src/assets/logo.png" alt="Main Logo" />
+        <span>Smart Move</span>
+      </div>
+      <p class="hero-sub">Your Smart Transit Companion</p>
+    </div>
+
+    <div class="login-body">
+      <h1 class="welcome">Welcome Back!</h1>
+      <p class="welcome-sub">Sign in to track your Bus, Plans routes<br />&amp; commute easier</p>
+
+      <div class="banner" id="loginBanner" role="alert" hidden></div>
+
+      <form id="loginForm" novalidate>
+        <div class="field" id="emailField">
+          <label for="email">Email Address</label>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <input id="email" type="email" autocomplete="email" />
+          </div>
+          <small class="err" id="emailErr"></small>
+        </div>
+
+        <div class="field" id="passField">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="password" type="password" autocomplete="current-password" />
+          </div>
+          <small class="err" id="passErr"></small>
+        </div>
+
+        <a href="#" class="forgot" data-toast="Password reset isn't available in this demo.">Forgot Password?</a>
+
+        <button type="submit" class="btn-primary" id="signInBtn">
+          <span id="submitLabel">Sign In</span>
+          <svg viewBox="0 0 24 24" class="ico"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <p class="signup"><span id="modeText">Don't have an account?</span> <a href="#" id="modeToggle">Sign Up</a></p>
+    </div>
+  </section>
+
+  <!-- ============ 2. HOME ============ -->
+  <section class="screen" id="home" aria-label="Home">
+    <div class="scroll">
+      <header class="home-head">
+        <div class="head-row">
+          <div class="logo">
+            <img class="logo-icon" src="/src/assets/logo.png" alt="" />
+            <span>Smart Move</span>
+          </div>
+          <div class="head-actions">
+            <div class="profile-menu">
+  <button class="avatar" id="avatarBtn" aria-label="Profile" aria-haspopup="true" aria-expanded="false">A</button>
+  <div class="menu" id="profileMenu" hidden>
+    <button type="button" id="logoutBtn">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      Log out
+    </button>
+  </div>
+</div>
+            <button class="icon-btn" data-toast="You have no new notifications." aria-label="Notifications">
+              <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="greet"><span id="greeting">Good Morning</span>, Abdullah 👋</p>
+        <p class="greet-sub">Where are you heading today?</p>
+
+        <label class="search">
+          <svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="routeSearch" type="search" placeholder="Search Routes..." autocomplete="off" />
+          <span class="search-sep"></span>
+          <svg viewBox="0 0 24 24" class="ico clock"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </label>
+      </header>
+
+      <div class="trip-card">
+        <div class="trip-pill">
+          <span class="dot dot-from"></span>
+          <div><b>Current Location</b><input type="text" placeholder="Your current location?" /></div>
+        </div>
+        <div class="trip-pill">
+          <svg viewBox="0 0 24 24" class="pin-ico"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <div><b>Where To?</b><input type="text" placeholder="Enter Destination..." /></div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Quick Actions</h2>
+      <div class="quick">
+        <button class="q-card q-primary" data-go="tracking" data-bus="24B">
+          <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/></svg>
+          <b>Live Tracking</b>
+          <span>Track your Bus real time</span>
+        </button>
+        <button class="q-card" data-toast="Route planning isn't available in this demo.">
+          <svg viewBox="0 0 24 24" class="blue"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>
+          <b>Plan Route</b>
+          <span>Find Best Connections</span>
+        </button>
+      </div>
+
+      <div class="row-between">
+        <h2 class="section-title">Nearby Buses</h2>
+        <a href="#" class="see-all" data-toast="Showing the 2 nearest buses.">See all</a>
+      </div>
+      <div class="nearby">
+        <button class="bus-card" data-go="details" data-bus="24B">
+          <span class="badge">Bus 24B</span>
+          <b>Central Station</b>
+          <span class="via">Via Main Station</span>
+          <span class="chip">in 3 min</span>
+          <span class="meta"><i class="live-dot"></i>ON TIME <em>300m away</em></span>
+        </button>
+        <button class="bus-card" data-go="details" data-bus="108">
+          <span class="badge">Bus 108</span>
+          <b>Metro Mall</b>
+          <span class="via">Via Grand Ave</span>
+          <span class="chip">in 7 min</span>
+          <span class="meta"><i class="live-dot"></i>ON TIME <em>700m away</em></span>
+        </button>
+      </div>
+    </div>
+    <nav class="tabbar" data-active="home"></nav>
+  </section>
+
+  <!-- ============ 3. LIVE TRACKING ============ -->
+  <section class="screen" id="tracking" aria-label="Live Tracking">
+    <header class="bar">
+      <button class="back" data-back aria-label="Go back"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <h1>Live Tracking</h1>
+      <div class="head-actions">
+        <button class="icon-btn ring" data-toast="Map centred on your location." aria-label="Locate me">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>
+        </button>
+        <button class="icon-btn" data-toast="You have no new notifications." aria-label="Notifications">
+          <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="scroll" id="trackingBody"></div>
+    <nav class="tabbar" data-active="tracking"></nav>
+  </section>
+
+  <!-- ============ 4. ROUTE DETAILS ============ -->
+  <section class="screen" id="details" aria-label="Route Details">
+    <header class="bar">
+      <button class="back" data-back aria-label="Go back"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <h1>Route Details</h1>
+    </header>
+    <div class="scroll" id="detailsBody"></div>
+    <nav class="tabbar" data-active="details"></nav>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
