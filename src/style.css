@@ -601,7 +601,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .refresh-bar button:disabled { opacity: .5; }
 
 /* ---------- Name field and profile ---------- */
-#nameField[hidden] { display: none; }
+#nameField[hidden], #confirmField[hidden] { display: none; }
 .p-hero { text-align: center; padding: 22px 16px; border-radius: 18px; background: var(--indigo-800); color: #fff; margin-bottom: 14px; }
 .p-avatar { width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 700; background: #fff; color: var(--indigo-700); }
 .p-hero h2 { margin: 0; font-size: 17px; color: #fff; overflow-wrap: anywhere; }

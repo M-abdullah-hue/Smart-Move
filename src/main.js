@@ -949,6 +949,9 @@ $("#modeToggle").addEventListener("click", (e) => {
 
   $("#loginBanner").hidden = true;
   $("#nameField").hidden = mode !== "signup";
+  $("#confirmField").hidden = mode !== "signup";
+  $("#confirmPassword").value = "";
+  setError("confirmField", "confirmErr", "");
 });
 
 $("#loginForm").addEventListener("submit", async (e) => {
@@ -963,6 +966,10 @@ $("#loginForm").addEventListener("submit", async (e) => {
   const needsName = mode === "signup" && !name;
   setError("nameField", "nameErr", needsName ? "Enter your name." : "");
   if (needsName) return;
+
+  const mismatch = mode === "signup" && $("#confirmPassword").value !== $("#password").value;
+  setError("confirmField", "confirmErr", mismatch ? "Passwords do not match." : "");
+  if (mismatch) return;
 
   btn.disabled = true;
 
