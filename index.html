@@ -30,6 +30,12 @@
       <div class="banner" id="loginBanner" role="alert" hidden></div>
 
       <form id="loginForm" novalidate>
+        <div class="field" id="nameField" hidden>
+          <label for="userNameInput">Your name</label>
+          <div class="input-wrap"><input id="userNameInput" type="text" maxlength="100" autocomplete="name" /></div>
+          <small class="err" id="nameErr"></small>
+        </div>
+
         <div class="field" id="emailField">
           <label for="email">Email Address</label>
           <div class="input-wrap">
@@ -71,20 +77,24 @@
           </div>
           <div class="head-actions">
             <div class="profile-menu">
-  <button class="avatar" id="avatarBtn" aria-label="Profile" aria-haspopup="true" aria-expanded="false">A</button>
-  <div class="menu" id="profileMenu" hidden>
-    <button type="button" id="logoutBtn">
-      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-      Log out
-    </button>
-  </div>
-</div>
+              <button class="avatar" id="avatarBtn" aria-label="Profile" aria-haspopup="true" aria-expanded="false">A</button>
+              <div class="menu" id="profileMenu" hidden>
+                <button type="button" class="menu-plain" data-go="profile">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+                  My profile
+                </button>
+                <button type="button" id="logoutBtn">
+                  <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                  Log out
+                </button>
+              </div>
+            </div>
             <button class="icon-btn" data-toast="You have no new notifications." aria-label="Notifications">
               <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0"/></svg>
             </button>
           </div>
         </div>
-        <p class="greet"><span id="greeting">Good Morning</span>, Abdullah 👋</p>
+        <p class="greet"><span id="greeting">Good Morning</span>, <span id="userName">there</span> 👋</p>
         <p class="greet-sub">Where are you heading today?</p>
 
         <label class="search">
@@ -98,13 +108,24 @@
       <div class="trip-card">
         <div class="trip-pill">
           <span class="dot dot-from"></span>
-          <div><b>Current Location</b><input type="text" placeholder="Your current location?" /></div>
+          <div><b>Current Location</b><input id="tripFrom" type="text" list="stopList" aria-label="Current location" placeholder="Your current location?" /></div>
         </div>
         <div class="trip-pill">
           <svg viewBox="0 0 24 24" class="pin-ico"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          <div><b>Where To?</b><input type="text" placeholder="Enter Destination..." /></div>
+          <div><b>Where To?</b><input id="tripTo" type="text" list="stopList" aria-label="Destination" placeholder="Enter Destination..." /></div>
         </div>
       </div>
+
+      <datalist id="stopList"></datalist>
+      <div class="chips" role="group" aria-label="Filter by bus status">
+        <button type="button" data-status="All" aria-pressed="true">All</button>
+        <button type="button" data-status="Active" aria-pressed="false">Active</button>
+        <button type="button" data-status="Delayed" aria-pressed="false">Delayed</button>
+      </div>
+      <div id="plannerResults" aria-live="polite" hidden></div>
+
+      <h2 class="section-title">Saved Routes</h2>
+      <div id="savedRoutes" class="saved-list" aria-live="polite"></div>
 
       <h2 class="section-title">Quick Actions</h2>
       <div class="quick">
@@ -113,10 +134,21 @@
           <b>Live Tracking</b>
           <span>Track your Bus real time</span>
         </button>
-        <button class="q-card" data-toast="Route planning isn't available in this demo.">
+        <button class="q-card" type="button" id="planBtn">
           <svg viewBox="0 0 24 24" class="blue"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>
           <b>Plan Route</b>
           <span>Find Best Connections</span>
+        </button>
+      </div>
+
+      <div class="management-entry">
+        <button class="manage-button" type="button" data-go="management">
+          <span class="manage-icon">⚙</span>
+          <span>
+            <b>Database Management</b>
+            <small>Manage buses, routes and stops</small>
+          </span>
+          <span class="manage-arrow">›</span>
         </button>
       </div>
 
@@ -158,6 +190,11 @@
         </button>
       </div>
     </header>
+    <div class="refresh-bar">
+      <span id="lastUpdated" role="status">Not updated yet</span>
+      <label><input type="checkbox" id="autoRefresh" /> Auto (15 s)</label>
+      <button type="button" id="refreshBtn">Refresh</button>
+    </div>
     <div class="scroll" id="trackingBody"></div>
     <nav class="tabbar" data-active="tracking"></nav>
   </section>
@@ -171,6 +208,96 @@
     <div class="scroll" id="detailsBody"></div>
     <nav class="tabbar" data-active="details"></nav>
   </section>
+
+  <!-- ============ 5. PROFILE ============ -->
+  <section class="screen" id="profile" aria-label="Profile">
+    <header class="bar">
+      <button class="back" data-back aria-label="Go back"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <h1>My Profile</h1>
+    </header>
+    <div class="scroll profile-body">
+      <div class="p-hero">
+        <div class="p-avatar" id="profileAvatar" aria-hidden="true"></div>
+        <h2 id="profileName"></h2>
+        <p id="profileEmail"></p>
+        <span class="p-role" id="profileRole"></span>
+      </div>
+
+      <form class="p-card" id="nameForm" novalidate>
+        <h2>Personal details</h2>
+        <div class="field" id="pNameField">
+          <label for="pName">Full name</label>
+          <div class="input-wrap"><input id="pName" type="text" maxlength="100" autocomplete="name" /></div>
+          <small class="err" id="pNameErr"></small>
+        </div>
+        <button type="submit" class="btn-primary" id="nameBtn">Save name</button>
+      </form>
+
+      <form class="p-card" id="passwordForm" novalidate>
+        <h2>Change password</h2>
+        <div class="field" id="curPassField">
+          <label for="curPass">Current password</label>
+          <div class="input-wrap"><input id="curPass" type="password" autocomplete="current-password" /></div>
+          <small class="err" id="curPassErr"></small>
+        </div>
+        <div class="field" id="newPassField">
+          <label for="newPass">New password</label>
+          <div class="input-wrap"><input id="newPass" type="password" autocomplete="new-password" /></div>
+          <small class="err" id="newPassErr"></small>
+        </div>
+        <div class="field" id="confPassField">
+          <label for="confPass">Confirm new password</label>
+          <div class="input-wrap"><input id="confPass" type="password" autocomplete="new-password" /></div>
+          <small class="err" id="confPassErr"></small>
+        </div>
+        <button type="submit" class="btn-primary" id="updateBtn">Update password</button>
+      </form>
+
+      <button type="button" class="btn-danger" id="deleteBtn">Delete account</button>
+    </div>
+    <nav class="tabbar" data-active="profile"></nav>
+  </section>
+
+  <!-- ============ 6. DATABASE MANAGEMENT ============ -->
+  <section class="screen" id="management" aria-label="Database Management">
+    <header class="bar">
+      <button class="back" data-back aria-label="Go back">
+        <svg viewBox="0 0 24 24">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+      </button>
+      <h1>Database Management</h1>
+    </header>
+
+    <div class="scroll management-body">
+      <div class="management-tabs">
+        <button class="management-tab active" data-management-tab="buses">Buses</button>
+        <button class="management-tab" data-management-tab="routes">Routes</button>
+        <button class="management-tab" data-management-tab="stops">Stops</button>
+        <button class="management-tab" data-management-tab="route-stops">Route Stops</button>
+      </div>
+
+      <div id="managementContent"></div>
+    </div>
+    <nav class="tabbar" data-active="home"></nav>
+  </section>
+
+  <dialog class="confirm" id="deleteDialog" aria-labelledby="deleteTitle">
+    <form id="deleteForm" novalidate>
+      <h2 id="deleteTitle">Delete your account?</h2>
+      <p>This is permanent. Enter your password to confirm.</p>
+      <div class="field" id="delPassField">
+        <label for="delPass">Password</label>
+        <div class="input-wrap"><input id="delPass" type="password" autocomplete="current-password" /></div>
+        <small class="err" id="delPassErr"></small>
+      </div>
+      <p class="deleting" id="deletingMsg" role="status" hidden>Logging out and deleting your account…</p>
+      <div class="confirm-actions">
+        <button type="button" id="cancelDelete">Cancel</button>
+        <button type="submit" class="btn-danger" id="confirmDelete">Delete account</button>
+      </div>
+    </form>
+  </dialog>
 
 </main>
 

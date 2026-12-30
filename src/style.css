@@ -355,3 +355,255 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 .menu button:hover { background: #fde8ea; }
 .menu svg { width: 18px; height: 18px; }
+/* ============ 5. Profile ============ */
+.menu .menu-plain { color: var(--text); }
+.menu .menu-plain:hover { background: var(--bg); }
+.profile-body { padding: 16px; }
+.p-card { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); padding: 16px; margin-bottom: 16px; }
+.p-card h2, .confirm h2 { font-size: 15px; margin-bottom: 12px; }
+.p-card dt { font-size: 11px; font-weight: 600; color: var(--muted); }
+.p-card dd { font-size: 14px; font-weight: 600; margin: 2px 0 12px; overflow-wrap: anywhere; }
+.p-card dd:last-child { margin-bottom: 0; }
+.p-card .btn-primary { font-size: 15px; height: 42px; }
+.btn-danger { width: 100%; height: 42px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 14px; font-weight: 700; }
+button:disabled { opacity: .55; cursor: wait; }
+.confirm { margin: auto; width: min(330px, 90vw); border: 0; border-radius: 16px; padding: 20px; color: var(--text); }
+.confirm::backdrop { background: rgba(20, 16, 54, .6); }
+.confirm p { font-size: 13px; margin-bottom: 14px; }
+.confirm .deleting { font-weight: 700; color: var(--danger); }
+.confirm-actions { display: flex; gap: 10px; }
+.confirm-actions button { flex: 1; height: 42px; font-weight: 700; font-size: 14px; }
+
+/* ============ Database Management ============ */
+
+.management-entry {
+  padding: 16px;
+}
+
+.manage-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+.manage-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #e9e8ff;
+  color: var(--indigo-700);
+  border-radius: 10px;
+  font-size: 23px;
+}
+
+.manage-button b,
+.manage-button small {
+  display: block;
+}
+
+.manage-button b {
+  font-size: 13px;
+}
+
+.manage-button small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.manage-arrow {
+  margin-left: auto;
+  font-size: 25px;
+  color: var(--indigo-600);
+}
+
+.management-body {
+  padding: 16px;
+}
+
+.management-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 18px;
+}
+
+.management-tab {
+  padding: 10px 3px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.management-tab.active {
+  background: var(--indigo-700);
+  color: #fff;
+}
+
+.management-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.management-heading h2 {
+  font-size: 16px;
+}
+
+.management-add {
+  background: var(--indigo-700);
+  color: #fff;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.management-card {
+  background: #fff;
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+
+.management-card h3 {
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.management-card p {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+
+.management-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.management-actions button {
+  flex: 1;
+  padding: 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e9e8ff;
+  color: var(--indigo-700);
+}
+
+.management-actions .delete-action {
+  background: #fde8ea;
+  color: var(--danger);
+}
+
+.management-form {
+  background: #fff;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+
+.management-form h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.management-form label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 10px 0 5px;
+}
+
+.management-form input,
+.management-form select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #c9cbe0;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.management-form button {
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-top: 12px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.management-save {
+  background: var(--indigo-700);
+  color: #fff;
+}
+
+.management-cancel {
+  background: #e8e9f2;
+}
+
+.management-empty {
+  text-align: center;
+  padding: 25px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.management-error {
+  background: #fde8ea;
+  color: var(--danger);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+/* ---------- Route planner ---------- */
+.chips { display: flex; gap: 8px; padding: 14px 16px 0; }
+.chips button { border: 0; border-radius: 999px; padding: 6px 14px; font: 600 11px var(--font); background: var(--card); color: var(--text); box-shadow: var(--shadow); cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--indigo-700); color: #fff; }
+#plannerResults { display: grid; gap: 10px; padding: 12px 16px 0; }
+#plannerResults[hidden] { display: none; }
+.plan-card { background: var(--card); color: var(--text); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
+.plan-card h3 { font-size: 12px; margin: 0 0 6px; }
+.plan-card ol { margin: 0 0 8px; padding-left: 18px; font-size: 10px; line-height: 1.7; color: var(--muted); }
+.plan-bus { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10px; padding-top: 8px; border-top: 1px solid var(--bg); margin-top: 8px; }
+.plan-bus button { border: 0; border-radius: 8px; padding: 6px 10px; font: 600 10px var(--font); background: var(--indigo-600); color: #fff; cursor: pointer; }
+.plan-note { font-size: 10px; color: var(--muted); }
+
+/* ---------- Saved routes ---------- */
+.saved-list { display: grid; gap: 10px; padding: 0 16px; }
+.plan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.save-btn { flex-shrink: 0; margin-left: auto; border: 1px solid var(--indigo-600); border-radius: 999px; padding: 4px 10px; font: 600 10px var(--font); background: transparent; color: var(--indigo-600); cursor: pointer; }
+.save-btn[aria-pressed="true"] { background: var(--indigo-600); color: #fff; }
+.save-btn:disabled { opacity: .5; }
+
+/* ---------- Live Tracking refresh ---------- */
+.refresh-bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 10px; color: var(--muted); }
+.refresh-bar span { margin-right: auto; }
+.refresh-bar label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.refresh-bar button { border: 0; border-radius: 8px; padding: 6px 12px; font: 600 10px var(--font); background: var(--indigo-600); color: #fff; cursor: pointer; }
+.refresh-bar button:disabled { opacity: .5; }
+
+/* ---------- Name field and profile ---------- */
+#nameField[hidden] { display: none; }
+.p-hero { text-align: center; padding: 22px 16px; border-radius: 18px; background: var(--indigo-800); color: #fff; margin-bottom: 14px; }
+.p-avatar { width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 700; background: #fff; color: var(--indigo-700); }
+.p-hero h2 { margin: 0; font-size: 17px; color: #fff; overflow-wrap: anywhere; }
+.p-hero p { margin: 4px 0 10px; font-size: 11px; color: #c9c6f5; overflow-wrap: anywhere; }
+.p-role { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--green-bg); color: var(--green-fg); }
