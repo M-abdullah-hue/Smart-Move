@@ -35,3 +35,6 @@ The repository will contain the project's SRS document, UI/UX designs, and appli
 - https://www.figma.com/design/AL6aCqgfe6uN8JcoQIz3cN/Untitled?node-id=0-1&t=NURzyxhvg5WdZwvX-1
 - https://umt-team-lusy4ob7.atlassian.net/jira/software/projects/KAN/boards/2?filter=&groupBy=none&atlOrigin=eyJpIjoiZWE4Y2I5ZjhlNTNmNDNhMGI4ZjNlODVlOGEzNTljMjgiLCJwIjoiaiJ9
 - https://abdullah-iyp8877.slack.com/archives/C0CU1FVKKAR
+
+## Link to the Website
+- https://z6kbg786-4173.inc1.devtunnels.ms/
