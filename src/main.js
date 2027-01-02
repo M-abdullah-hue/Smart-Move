@@ -113,13 +113,13 @@ const DEMO_BUSES = {
   }
 };
 
-let BUSES = JSON.parse(JSON.stringify(DEMO_BUSES));
+let BUSES = {}; // only real buses from the database
 let databaseRoutes = [];
 let databaseStops = [];
 let databaseBuses = [];
 let databaseRouteStops = [];
 
-let currentBus = "24B";
+let currentBus = "";
 let stack = [];
 
 /* ---------- Icons ---------- */
@@ -176,7 +176,7 @@ function createBusFromDatabase(bus, route, stops) {
 
   const upcoming = stopList.slice(1).map((name, index) => [
     name,
-    old.upcoming?.[index]?.[1] || "Upcoming stop"
+    "Upcoming stop"
   ]);
 
   const detailsStops = stopList.map((name, index) => [
@@ -189,19 +189,20 @@ function createBusFromDatabase(bus, route, stops) {
   ]);
 
   return {
-    ...old,
     id,
+    distance: `${bus.distance_km} km`,
+    travelTime: `${bus.travel_min} min`,
+    frequency: `Every ${bus.frequency_min} min`,
+    total: `${bus.distance_km} km`,
+    cycle: (Number(bus.travel_min) + (bus.status === "Delayed" ? Number(bus.delay_min) : 0)) * 60,
     routeId: route?.route_id,
     title: route?.route_name || old.title || `Route ${id}`,
     from: startingPoint,
     to: destination,
     destination,
     status: bus.status || old.status || "Available",
-    arriving: old.arriving || "Not available",
-    eta: old.eta || "--",
     via: `From ${startingPoint} to ${destination}`,
     next: stopList[1] || destination,
-    total: old.total || "Not available",
     upcoming,
     stops: detailsStops,
     map: old.map || makeDefaultMap(id)
@@ -209,8 +210,10 @@ function createBusFromDatabase(bus, route, stops) {
 }
 
 let userName = "";
+let userId = "";
 
-function setUser({ name, email, role }) {
+function setUser({ name, email, role, user_id }) {
+  userId = user_id || "";
   userName = (name || "").trim();
   const initial = (userName || email || "?").charAt(0).toUpperCase();
 
@@ -286,12 +289,10 @@ async function loadTransitData({ full = true } = {}) {
       }
     });
 
-    if (Object.keys(updatedBuses).length > 0) {
-      BUSES = updatedBuses;
-    }
+    BUSES = updatedBuses;
 
     if (!BUSES[currentBus]) {
-      currentBus = Object.keys(BUSES)[0] || "24B";
+      currentBus = Object.keys(BUSES)[0] || "";
     }
 
     renderNearbyBuses();
@@ -299,6 +300,7 @@ async function loadTransitData({ full = true } = {}) {
     if ($("#tracking").classList.contains("active")) {
       renderTracking();
     }
+    if ($("#nearbyAll").classList.contains("active")) renderNearbyBuses();
 
     if ($("#details").classList.contains("active")) {
       renderDetails();
@@ -374,6 +376,8 @@ function show(id) {
 }
 
 function render(id) {
+  if (id === "home" || id === "nearbyAll") renderNearbyBuses();
+  if (id === "explore") renderPlanner();
   if (id === "tracking") renderTracking();
   if (id === "details") renderDetails();
   if (id === "profile") renderProfile();
@@ -384,6 +388,7 @@ function go(id, busId) {
   if (busId && BUSES[busId]) {
     currentBus = busId;
   }
+  if (id === "tracking") trackView = currentBus;
 
   const current = stack[stack.length - 1];
 
@@ -396,6 +401,10 @@ function go(id, busId) {
 }
 
 function back() {
+  if (stack.at(-1) === "tracking" && trackView && fromList) {
+    trackView = null;
+    return renderTracking();
+  }
   if (stack.length > 1) {
     stack.pop();
   }
@@ -413,11 +422,12 @@ function back() {
 function openTab(tab) {
   const target = {
     home: "home",
-    explore: "details",
+    explore: "explore",
     tracking: "tracking",
     profile: "profile"
   }[tab];
 
+  if (tab === "tracking") trackView = null;
   stack = target === "home" ? ["home"] : ["home", target];
 
   render(target);
@@ -437,6 +447,7 @@ function buildTabbars() {
   const activeMap = {
     home: "home",
     details: "explore",
+    explore: "explore",
     tracking: "tracking",
     profile: "profile"
   };
@@ -458,8 +469,6 @@ function buildTabbars() {
 
 let dataState = "loading";
 let statusFilter = "All";
-let planRequested = false;
-let searchTimer;
 
 const clean = (value) => String(value ?? "").trim().toLowerCase();
 
@@ -489,37 +498,34 @@ function servesTrip(path, from, to) {
 
 function renderPlanner() {
   const box = $("#plannerResults");
+  if (dataState !== "ready") {
+    box.innerHTML = `<p class="plan-note">${dataState === "loading" ? "Loading routes…" : "Routes couldn’t load. Check that the server is running, then reload."}</p>`;
+    return;
+  }
   const from = clean($("#tripFrom").value);
   const to = clean($("#tripTo").value);
-  const query = clean($("#routeSearch").value);
-
-  box.hidden = !(planRequested || from || to || query || statusFilter !== "All");
-  if (box.hidden) return;
-
-  if (dataState !== "ready") {
-    box.innerHTML = `<p class="plan-note">${dataState === "loading"
-      ? "Loading routes…"
-      : "Routes couldn’t load. Check that the server is running, then reload."}</p>`;
-    return;
-  }
-
-  const matches = databaseRoutes.map((route) => {
+  const query = clean($("#exploreSearch").value);
+  const matches = rankRoutes(query).map((route) => {
     const path = routePath(route);
-    const assigned = databaseBuses.filter((b) => Number(b.route_id) === Number(route.route_id));
-    const buses = assigned.filter((b) => statusFilter === "All" || b.status === statusFilter);
-    const text = clean([route.route_name, ...path, ...assigned.map((b) => b.bus_number)].join(" "));
-    const ok = servesTrip(path, from, to) && text.includes(query) &&
-      (statusFilter === "All" || buses.length);
-    return ok ? { route, path, buses } : null;
-  }).filter(Boolean);
+    const buses = routeBuses(route).filter((b) => statusFilter === "All" || b.status === statusFilter);
+    return servesTrip(path, from, to) && (statusFilter === "All" || buses.length) ? planCard(route, path, buses) : "";
+  }).join("");
+  const trip = from || to ? `<p class="plan-note">Showing your trip. <button type="button" class="link" id="clearTrip">Show all routes</button></p>` : "";
+  box.innerHTML = trip + (matches || `<p class="plan-note">No routes match. Try another search or choose All.</p>`);
+}
 
-  if (!matches.length) {
-    box.innerHTML = `<p class="plan-note">No direct routes match. Try another stop or choose All.
-      Trips are matched in the order the route lists its stops.</p>`;
-    return;
-  }
+const routeBuses = (route) => databaseBuses.filter((b) => Number(b.route_id) === Number(route.route_id));
 
-  box.innerHTML = matches.map((m) => planCard(m.route, m.path, m.buses)).join("");
+// Best matches first: route name start, name, bus number, then stops
+function rankRoutes(query) {
+  if (!query) return databaseRoutes;
+  return databaseRoutes.map((route) => {
+    const name = clean(route.route_name);
+    const score = name.startsWith(query) ? 4 : name.includes(query) ? 3
+      : routeBuses(route).some((b) => clean(b.bus_number).includes(query)) ? 2
+      : routePath(route).some((s) => clean(s).includes(query)) ? 1 : 0;
+    return { route, score };
+  }).filter((m) => m.score).sort((a, b) => b.score - a.score).map((m) => m.route);
 }
 
 /* ---------- Saved routes ---------- */
@@ -584,7 +590,7 @@ function planCard(route, path, buses) {
       <ol>${path.map((name) => `<li>${escapeHTML(name)}</li>`).join("")}</ol>
       ${buses.map((bus) => `
         <div class="plan-bus">
-          <span><b>Bus ${escapeHTML(bus.bus_number)}</b> ${escapeHTML(bus.status)}</span>
+          <span><b>Bus ${escapeHTML(bus.bus_number)}</b> ${statusTag(bus.status)}</span>
           <button type="button" data-go="details" data-bus="${escapeHTML(bus.bus_number)}">Route details</button>
         </div>`).join("") || `<p class="plan-note">No bus assigned yet.</p>`}
     </article>`;
@@ -597,8 +603,7 @@ function renderStopOptions() {
 }
 
 function resetPlanner() {
-  ["#tripFrom", "#tripTo", "#routeSearch"].forEach((id) => { $(id).value = ""; });
-  planRequested = false;
+  ["#tripFrom", "#tripTo", "#routeSearch", "#exploreSearch"].forEach((id) => { $(id).value = ""; });
   savedIds = new Set();
   setStatusFilter("All");
 }
@@ -611,70 +616,37 @@ function setStatusFilter(status) {
   renderPlanner();
 }
 
-["#tripFrom", "#tripTo", "#routeSearch"].forEach((id) => {
-  $(id).addEventListener("input", () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(renderPlanner, 200);
-  });
-  $(id).addEventListener("keydown", (e) => {
-    if (e.key === "Enter") $("#planBtn").click();
-  });
+$("#exploreSearch").addEventListener("input", renderPlanner);
+["#tripFrom", "#tripTo"].forEach((id) => {
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") go("explore"); });
 });
 
 $$("[data-status]").forEach((button) => {
   button.addEventListener("click", () => setStatusFilter(button.dataset.status));
 });
 
-$("#planBtn").addEventListener("click", () => {
-  planRequested = true;
-  renderPlanner();
-  $("#plannerResults").scrollIntoView({ block: "nearest" });
-});
+$("#planBtn").addEventListener("click", () => go("explore"));
 
 /* ---------- Nearby buses ---------- */
 
-function renderNearbyBuses(searchText = "") {
+function renderNearbyBuses() {
   renderStopOptions();
   renderPlanner();
   renderSaved();
-
-  const container = $(".nearby");
-
-  if (!container) return;
-
-  const query = searchText.trim().toLowerCase();
-
-  const matchingBuses = Object.values(BUSES).filter((bus) => {
-    const searchable = [
-      bus.id,
-      bus.title,
-      bus.from,
-      bus.to,
-      bus.destination
-    ].join(" ").toLowerCase();
-
-    return searchable.includes(query);
-  });
-
-  if (!matchingBuses.length) {
-    container.innerHTML = `
-      <p class="via">No matching buses or routes found.</p>
-    `;
-    return;
-  }
-
-  container.innerHTML = matchingBuses.map((bus) => `
-    <button class="bus-card" data-go="details" data-bus="${escapeHTML(bus.id)}">
-      <span class="badge">Bus ${escapeHTML(bus.id)}</span>
-      <b>${escapeHTML(bus.destination)}</b>
-      <span class="via">From ${escapeHTML(bus.from)}</span>
-      <span class="chip">${escapeHTML(bus.arriving || "Check schedule")}</span>
-      <span class="meta">
-        <i class="live-dot"></i>
-        ${escapeHTML(bus.status || "Available")}
-      </span>
-    </button>
-  `).join("");
+  const buses = Object.values(BUSES).filter((b) => b.status !== "Inactive")
+    .sort((a, b) => secondsLeft(a) - secondsLeft(b));
+  const card = (b) => `
+    <button class="bus-card" data-go="details" data-bus="${escapeHTML(b.id)}">
+      <span class="badge">Bus ${escapeHTML(b.id)}</span>
+      <b>${escapeHTML(b.destination)}</b>
+      <span class="via">From ${escapeHTML(b.from)}</span>
+      ${timerChip(b)}
+      ${statusTag(b.status)}
+    </button>`;
+  const none = `<p class="via">No buses are running nearby right now.</p>`;
+  $(".nearby").innerHTML = buses.slice(0, 2).map(card).join("") || none;
+  $("#allNearby").innerHTML = buses.map(card).join("") || none;
+  $("#seeAll").hidden = buses.length <= 2;
 }
 
 /* ---------- Map ---------- */
@@ -684,10 +656,10 @@ function mapSVG(bus, mini) {
 
   const bubble = mini
     ? ""
-    : `<g transform="translate(${m.bus[0] - 62} ${m.bus[1] - 52})">
+    : `<g transform="translate(-62 -52)">
          <rect width="116" height="30" rx="7" fill="#fff" stroke="#d4d7e6"/>
          <text x="58" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#1b1550">Bus ${escapeHTML(bus.id)} • En Route</text>
-         <text x="58" y="24" text-anchor="middle" font-size="7" font-weight="700" fill="${bus.status === "Delayed" ? "#d6293e" : "#16a34a"}">${escapeHTML(bus.status === "Active" ? "ON TIME" : bus.status)}</text>
+         <text x="58" y="24" text-anchor="middle" font-size="7" font-weight="700" fill="${{ Active: "#16a34a", Delayed: "#a16207" }[bus.status] || "#d6293e"}">${escapeHTML(bus.status === "Active" ? "ON TIME" : bus.status)}</text>
        </g>`;
 
   const you = mini
@@ -726,7 +698,7 @@ function mapSVG(bus, mini) {
       fill="#fff" stroke="#3b34d6" stroke-width="3.5"/>
     <text x="${m.end[0] - 8}" y="${m.end[1] - 12}"
       font-size="9" text-anchor="end" fill="#2b2d44">${escapeHTML(m.endLabel)}</text>
-    <g transform="translate(${m.bus[0]} ${m.bus[1]})">
+    <g class="bus-mark" data-mark="${escapeHTML(bus.id)}" transform="translate(${m.bus[0]} ${m.bus[1]})">
       <circle r="16" fill="#fff" stroke="#3b34d6" stroke-width="3"/>
       <circle r="11" fill="#3b34d6"/>
       <g transform="translate(-6 -6) scale(.5)" stroke="#fff"
@@ -734,8 +706,8 @@ function mapSVG(bus, mini) {
         <rect x="2" y="1" width="20" height="17" rx="3"/>
         <path d="M2 10h20M7 22v-4M17 22v-4"/>
       </g>
-    </g>
     ${bubble}
+    </g>
     ${you}
   </svg>`;
 }
@@ -743,62 +715,37 @@ function mapSVG(bus, mini) {
 /* ---------- Live Tracking ---------- */
 
 function renderTracking() {
-  const b = BUSES[currentBus];
-
+  const box = $("#trackingBody");
+  const b = BUSES[trackView];
+  $(".refresh-bar").hidden = false;
   if (!b) {
-    $("#trackingBody").innerHTML = "<p>No bus information available.</p>";
+    trackView = null;
+    const list = readList("tracked").filter((id) => BUSES[id]);
+    box.innerHTML = list.map((id) => {
+      const bus = BUSES[id];
+      return `<article class="track-item">
+        <button type="button" class="track-open" data-open="${escapeHTML(id)}">
+          <span class="badge">Bus ${escapeHTML(id)}</span> ${statusTag(bus.status)}
+          <b>${escapeHTML(bus.from)} to ${escapeHTML(bus.to)}</b>${timerChip(bus)}
+        </button>
+        <button type="button" class="track-remove" data-untrack="${escapeHTML(id)}">Remove Bus from Tracking</button>
+      </article>`;
+    }).join("") || `<p class="empty">There is no bus in the tracking right now</p>`;
     return;
   }
-
-  $("#trackingBody").innerHTML = `
-    <div class="map map-live">
-      ${mapSVG(b, false)}
-      <div class="map-ctrl">
-        <button type="button" data-toast="Zoomed in" aria-label="Zoom in">+</button>
-        <button type="button" data-toast="Zoomed out" aria-label="Zoom out">−</button>
-      </div>
-    </div>
-
+  box.innerHTML = `
+    <div class="map map-live">${mapSVG(b, false)}<span class="map-hint">Tap to expand</span></div>
     <div class="t-info">
-      <div class="t-top">
-        <span class="badge">Bus ${escapeHTML(b.id)}</span>
-        <span class="pill-green">Arriving in ${escapeHTML(b.arriving)}</span>
-      </div>
+      <div class="t-top"><span class="badge">Bus ${escapeHTML(b.id)}</span>${statusTag(b.status)}</div>
       <div class="t-main">
-        <div>
-          <h2>${escapeHTML(b.destination)}</h2>
-          <p>${escapeHTML(b.via)}</p>
-          <p class="on-time">
-            <i class="live-dot"></i>
-            ${escapeHTML(b.status)}
-            <span>${b.speed ? `Speed: ${escapeHTML(b.speed)}` : ""}</span>
-          </p>
-        </div>
-        <div class="eta">
-          <div>
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9"/>
-              <path d="M12 7v5l3 2"/>
-            </svg>
-            ${escapeHTML(b.eta)}
-          </div>
-          <small>Next: ${escapeHTML(b.next)}</small>
-        </div>
+        <div><h2>${escapeHTML(b.destination)}</h2><p>${escapeHTML(b.via)}</p><p>${escapeHTML(b.distance)}</p></div>
+        <div class="eta">${timerChip(b)}</div>
       </div>
     </div>
-
-    <div class="panel">
-      <h3>Upcoming Stops</h3>
-      <ul class="timeline">
-        ${b.upcoming.map(([n, t], i) => `
-          <li class="${i === 0 ? "done" : ""}">
-            <b>${escapeHTML(n)}</b>
-            <span>${escapeHTML(t)}</span>
-          </li>
-        `).join("")}
-      </ul>
-    </div>
-  `;
+    <div class="panel"><h3>Upcoming Stops</h3>
+      <ul class="timeline">${b.upcoming.map(([n]) => `<li><b>${escapeHTML(n)}</b></li>`).join("")}</ul>
+    </div>`;
+  tick();
 }
 
 /* ---------- Route Details ---------- */
@@ -853,11 +800,10 @@ function renderDetails() {
           </div>
         </div>
 
-        <span class="pill-green">${escapeHTML(b.status)}</span>
-        <p class="seat"><i></i>Seat Availability: ${escapeHTML(b.seats || "Not available")}</p>
+        <div class="d-live">${statusTag(b.status)}${timerChip(b)}</div>
       </div>
 
-      <div class="map map-mini">${mapSVG(b, true)}</div>
+      <div class="map map-mini">${mapSVG(b, true)}<span class="map-hint">Tap to expand</span></div>
 
       <div class="d-stops">
         <div class="d-stops-head">
@@ -875,13 +821,14 @@ function renderDetails() {
       </div>
 
       <div class="d-cta">
-        <button class="btn-track" type="button" data-go="tracking">
+        <button class="btn-track" type="button" data-track="${escapeHTML(b.id)}">
           <svg viewBox="0 0 24 24">
             <rect x="4" y="3" width="16" height="15" rx="3"/>
             <path d="M4 11h16M8 21v-3M16 21v-3"/>
           </svg>
           Track This Bus
         </button>
+        ${quickButton(b.id)}
       </div>
     </div>
   `;
@@ -996,6 +943,7 @@ $("#loginForm").addEventListener("submit", async (e) => {
     }
 
     $("#password").value = "";
+    await busRide();
     stack = ["home"];
     show("home");
     await loadTransitData();
@@ -1037,6 +985,162 @@ document.addEventListener("click", (e) => {
   if (el.dataset.tab) return openTab(el.dataset.tab);
   if (el.dataset.go) return go(el.dataset.go, el.dataset.bus);
   if (el.dataset.toast) return toast(el.dataset.toast);
+});
+
+/* ---------- Timers, tracking, map, search ---------- */
+
+let trackView = null; // bus shown live; null shows the tracked list
+let fromList = false;
+
+const statusTag = (s) => `<span class="st s-${escapeHTML(s)}">${escapeHTML(s)}</span>`;
+
+// Counts down from the trip time and restarts at zero (same on every screen)
+const secondsLeft = (b) => b.cycle - (Math.floor(Date.now() / 1000) % b.cycle);
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+function timerChip(b) {
+  if (b.status === "Inactive") return `<span class="st s-Inactive">The Bus is Not Available</span>`;
+  return `<span class="timer s-${escapeHTML(b.status)}"><span class="st">Arriving in <b data-timer="${escapeHTML(b.id)}">${clock(secondsLeft(b))}</b></span>${b.status === "Delayed" ? "<small>The Bus is Delayed</small>" : ""}</span>`;
+}
+
+function tick() {
+  $$("[data-timer]").forEach((el) => {
+    const b = BUSES[el.dataset.timer];
+    if (b) el.textContent = clock(secondsLeft(b));
+  });
+  // Moves each bus marker along its route line
+  $$("[data-mark]").forEach((g) => {
+    const b = BUSES[g.dataset.mark];
+    const path = g.ownerSVGElement.querySelector('path[stroke="#3b34d6"]');
+    const length = path?.getTotalLength();
+    if (!b || b.status === "Inactive" || !length) return;
+    const p = path.getPointAtLength(length * (1 - secondsLeft(b) / b.cycle));
+    g.setAttribute("transform", `translate(${p.x} ${p.y})`);
+  });
+}
+setInterval(tick, 1000);
+
+// Tracked and quick buses are remembered per user in this browser
+function readList(name) {
+  try { return JSON.parse(localStorage.getItem(`sm_${name}_${userId}`)) || []; }
+  catch { return []; }
+}
+function writeList(name, list) {
+  try { localStorage.setItem(`sm_${name}_${userId}`, JSON.stringify(list)); }
+  catch { toast("This browser can’t save your tracking."); }
+}
+
+function quickButton(id) {
+  const quick = readList("quick").find((q) => BUSES[q]);
+  return `<button type="button" class="btn-quick" data-quick="${escapeHTML(id)}">${quick === id ? "Remove from Quick Tracking" : "Add to Quick Tracking"}</button>`;
+}
+
+$("#quickBtn").addEventListener("click", () => {
+  const id = readList("quick").find((q) => BUSES[q]);
+  if (!id) return toast("Open a bus and tap Add to Quick Tracking first.");
+  fromList = false;
+  go("tracking", id);
+});
+
+const mapDialog = $("#mapDialog");
+let view = [0, 0, 390, 200];
+const pointers = new Map();
+
+function setView(x, y, w) {
+  w = Math.min(390, Math.max(80, w));
+  const h = w * 200 / 390;
+  view = [Math.min(390 - w, Math.max(0, x)), Math.min(200 - h, Math.max(0, y)), w, h];
+  $("#mapStage svg").setAttribute("viewBox", view.join(" "));
+}
+const zoom = (f) => {
+  const w = Math.min(390, Math.max(80, view[2] * f));
+  setView(view[0] + (view[2] - w) / 2, view[1] + (view[3] - w * 200 / 390) / 2, w);
+};
+
+const stage = $("#mapStage");
+stage.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 0.85 : 1.18); }, { passive: false });
+stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); });
+stage.addEventListener("pointermove", (e) => {
+  const last = pointers.get(e.pointerId);
+  if (!last) return;
+  const other = [...pointers.values()].find((p) => p.pointerId !== e.pointerId);
+  pointers.set(e.pointerId, e);
+  if (other) {
+    const gap = (p) => Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY);
+    return zoom(gap(last) / (gap(e) || 1));
+  }
+  const scale = $("#mapStage svg").getScreenCTM().a;
+  setView(view[0] - (e.clientX - last.clientX) / scale, view[1] - (e.clientY - last.clientY) / scale, view[2]);
+});
+["pointerup", "pointercancel"].forEach((t) => stage.addEventListener(t, (e) => pointers.delete(e.pointerId)));
+
+// Relevant suggestions under both search bars
+["#routeSearch", "#exploreSearch"].forEach((sel) => {
+  const input = $(sel);
+  const list = document.createElement("div");
+  list.className = "suggest";
+  list.hidden = true;
+  (input.closest("label") || input.parentElement).after(list);
+  input.addEventListener("input", () => {
+    const found = rankRoutes(clean(input.value)).slice(0, 5);
+    list.hidden = !clean(input.value);
+    list.innerHTML = found.map((r) => `<button type="button" data-suggest="${escapeHTML(r.route_name)}"><b>${escapeHTML(r.route_name)}</b><small>${escapeHTML(r.starting_point)} to ${escapeHTML(r.destination)}</small></button>`).join("") || `<p class="plan-note">No matching routes.</p>`;
+  });
+});
+
+function showPassword(open) {
+  $("#passwordForm").hidden = !open;
+  $("#passToggle").setAttribute("aria-expanded", String(open));
+}
+$("#passToggle").addEventListener("click", () => showPassword($("#passwordForm").hidden));
+
+function busRide() {
+  const ride = $("#ride");
+  ride.hidden = false;
+  return new Promise((done) => setTimeout(() => { ride.hidden = true; done(); }, 1600));
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-track], [data-open], [data-untrack], [data-quick], [data-suggest], [data-zoom], #clearTrip, .map");
+  if (!el) return;
+  const { track, open, untrack, quick, suggest, zoom: z } = el.dataset;
+  if (track) {
+    writeList("tracked", [track, ...readList("tracked").filter((id) => id !== track)]);
+    fromList = false;
+    go("tracking", track);
+  } else if (open) {
+    fromList = true;
+    trackView = open;
+    renderTracking();
+  } else if (untrack) {
+    writeList("tracked", readList("tracked").filter((id) => id !== untrack));
+    renderTracking();
+  } else if (quick) {
+    const current = readList("quick").find((id) => BUSES[id]);
+    if (current && current !== quick) return toast(`Remove Bus ${current} from Quick Tracking first.`);
+    writeList("quick", current ? [] : [quick]);
+    renderDetails();
+    toast(current ? "Removed from Quick Tracking." : "Added to Quick Tracking.");
+  } else if (suggest) {
+    $("#exploreSearch").value = suggest;
+    $("#routeSearch").value = "";
+    $$(".suggest").forEach((s) => { s.hidden = true; });
+    go("explore");
+  } else if (el.id === "clearTrip") {
+    $("#tripFrom").value = $("#tripTo").value = "";
+    renderPlanner();
+  } else if (z === "close") {
+    mapDialog.close();
+  } else if (z !== undefined) {
+    Number(z) ? zoom(Number(z)) : setView(0, 0, 390);
+  } else if (el.classList.contains("map")) {
+    stage.innerHTML = el.querySelector("svg").outerHTML;
+    stage.firstElementChild.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    pointers.clear();
+    mapDialog.showModal();
+    setView(0, 0, 390);
+    tick();
+  }
 });
 
 /* ---------- Init ---------- */
@@ -1120,6 +1224,7 @@ async function renderProfile() {
     $("#pName").value = userName;
     setError("pNameField", "pNameErr", "");
     $("#passwordForm").reset();
+    showPassword(false);
 
     ["curPass", "newPass", "confPass"].forEach((id) => {
       setError(`${id}Field`, `${id}Err`, "");
@@ -1280,12 +1385,10 @@ async function refreshManagementData() {
       createBusFromDatabase(bus, route, stopsForRoute);
   });
 
-  if (Object.keys(updatedBuses).length) {
-    BUSES = updatedBuses;
-  }
+  BUSES = updatedBuses;
 
   if (!BUSES[currentBus]) {
-    currentBus = Object.keys(BUSES)[0] || "24B";
+    currentBus = Object.keys(BUSES)[0] || "";
   }
 
   renderNearbyBuses();
@@ -1337,7 +1440,7 @@ function renderManagement() {
           <p>Route: ${escapeHTML(route?.route_name || "Unknown route")}</p>
           <p>Starting: ${escapeHTML(route?.starting_point || "Not set")}</p>
           <p>Destination: ${escapeHTML(route?.destination || "Not set")}</p>
-          <p>Status: ${escapeHTML(bus.status)}</p>
+          <p>Status: ${statusTag(bus.status)}</p>
           <div class="management-actions">
             <button data-management-edit="${bus.bus_id}">Edit</button>
             <button class="delete-action" data-management-delete="${bus.bus_id}">Delete</button>

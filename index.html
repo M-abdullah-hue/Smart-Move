@@ -123,22 +123,15 @@
       </div>
 
       <datalist id="stopList"></datalist>
-      <div class="chips" role="group" aria-label="Filter by bus status">
-        <button type="button" data-status="All" aria-pressed="true">All</button>
-        <button type="button" data-status="Active" aria-pressed="false">Active</button>
-        <button type="button" data-status="Delayed" aria-pressed="false">Delayed</button>
-      </div>
-      <div id="plannerResults" aria-live="polite" hidden></div>
-
       <h2 class="section-title">Saved Routes</h2>
       <div id="savedRoutes" class="saved-list" aria-live="polite"></div>
 
       <h2 class="section-title">Quick Actions</h2>
       <div class="quick">
-        <button class="q-card q-primary" data-go="tracking" data-bus="24B">
+        <button class="q-card q-primary" type="button" id="quickBtn">
           <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/></svg>
           <b>Live Tracking</b>
-          <span>Track your Bus real time</span>
+          <span>Open your quick tracking bus</span>
         </button>
         <button class="q-card" type="button" id="planBtn">
           <svg viewBox="0 0 24 24" class="blue"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>
@@ -160,25 +153,36 @@
 
       <div class="row-between">
         <h2 class="section-title">Nearby Buses</h2>
-        <a href="#" class="see-all" data-toast="Showing the 2 nearest buses.">See all</a>
+        <a href="#" class="see-all" id="seeAll" data-go="nearbyAll" hidden>See all</a>
       </div>
-      <div class="nearby">
-        <button class="bus-card" data-go="details" data-bus="24B">
-          <span class="badge">Bus 24B</span>
-          <b>Central Station</b>
-          <span class="via">Via Main Station</span>
-          <span class="chip">in 3 min</span>
-          <span class="meta"><i class="live-dot"></i>ON TIME <em>300m away</em></span>
-        </button>
-        <button class="bus-card" data-go="details" data-bus="108">
-          <span class="badge">Bus 108</span>
-          <b>Metro Mall</b>
-          <span class="via">Via Grand Ave</span>
-          <span class="chip">in 7 min</span>
-          <span class="meta"><i class="live-dot"></i>ON TIME <em>700m away</em></span>
-        </button>
-      </div>
+      <div class="nearby"></div>
     </div>
+    <nav class="tabbar" data-active="home"></nav>
+  </section>
+
+  <section class="screen" id="explore" aria-label="Explore">
+    <header class="bar">
+      <button class="back" data-back aria-label="Go back"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <h1>Explore</h1>
+    </header>
+    <div class="scroll">
+      <div class="explore-search"><input id="exploreSearch" type="search" placeholder="Search routes, stops or bus number" aria-label="Search routes" autocomplete="off" /></div>
+      <div class="chips" role="group" aria-label="Filter by bus status">
+        <button type="button" data-status="All" aria-pressed="true">All</button>
+        <button type="button" data-status="Active" aria-pressed="false">Active</button>
+        <button type="button" data-status="Delayed" aria-pressed="false">Delayed</button>
+      </div>
+      <div id="plannerResults" aria-live="polite"></div>
+    </div>
+    <nav class="tabbar" data-active="explore"></nav>
+  </section>
+
+  <section class="screen" id="nearbyAll" aria-label="Nearby Buses">
+    <header class="bar">
+      <button class="back" data-back aria-label="Go back"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <h1>Nearby Buses</h1>
+    </header>
+    <div class="scroll"><div class="nearby" id="allNearby"></div></div>
     <nav class="tabbar" data-active="home"></nav>
   </section>
 
@@ -239,7 +243,8 @@
         <button type="submit" class="btn-primary" id="nameBtn">Save name</button>
       </form>
 
-      <form class="p-card" id="passwordForm" novalidate>
+      <button type="button" class="p-card p-toggle" id="passToggle" aria-expanded="false" aria-controls="passwordForm">Change password</button>
+      <form class="p-card" id="passwordForm" novalidate hidden>
         <h2>Change password</h2>
         <div class="field" id="curPassField">
           <label for="curPass">Current password</label>
@@ -305,6 +310,11 @@
     </form>
   </dialog>
 
+  <dialog class="map-dialog" id="mapDialog" aria-label="Map">
+    <div id="mapStage"></div>
+    <div class="map-tools"><button type="button" data-zoom="0.75" aria-label="Zoom in">+</button><button type="button" data-zoom="1.33" aria-label="Zoom out">−</button><button type="button" data-zoom="0">Reset</button><button type="button" data-zoom="close">Close</button></div>
+  </dialog>
+  <div class="ride" id="ride" hidden role="status" aria-label="Loading"><div class="road"><svg viewBox="0 0 64 40"><rect x="2" y="4" width="58" height="28" rx="7" fill="#fff"/><path d="M8 10h12v9H8zM24 10h12v9H24zM40 10h14v9H40z" fill="#3b34d6"/><circle cx="16" cy="33" r="6" fill="#ffd23f"/><circle cx="48" cy="33" r="6" fill="#ffd23f"/></svg></div></div>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

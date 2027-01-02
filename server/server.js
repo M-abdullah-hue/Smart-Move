@@ -166,13 +166,22 @@ app.get("/api/health", async (req, res) => {
 /* ---------- Routes, stops, buses ---------- */
 
 // Table and column names below are fixed in code, never taken from requests
-function crud(path, table, key, label, read) {
+// Random trip details: 10-30 km, time follows from distance and speed
+function tripDetails() {
+    const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+    const distance = rand(10, 30);
+    const travel = Math.round(distance / rand(22, 34) * 60);
+    const frequency = distance <= 16 ? 10 : distance <= 23 ? 15 : 20;
+    return { distance_km: distance, travel_min: travel, frequency_min: frequency, delay_min: rand(5, 10) };
+}
+
+function crud(path, table, key, label, read, onCreate = () => ({})) {
     app.get(path, async (req, res) => {
         const [rows] = await db.query(`SELECT * FROM ${table}`);
         res.json(rows);
     });
     app.post(path, admin, async (req, res) => {
-        const [result] = await db.query(`INSERT INTO ${table} SET ?`, [read(req.body || {})]);
+        const [result] = await db.query(`INSERT INTO ${table} SET ?`, [{ ...read(req.body || {}), ...onCreate() }]);
         res.status(201).json({ message: `${label} added`, [key]: result.insertId });
     });
     app.put(`${path}/:id`, admin, async (req, res) => {
@@ -209,7 +218,7 @@ crud("/api/buses", "buses", "bus_id", "Bus", (b) => {
         route_id: toId(b.route_id, "Route"),
         status: b.status
     };
-});
+}, tripDetails);
 
 /* ---------- Route stops ---------- */
 
@@ -295,6 +304,12 @@ async function start() {
         FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
         FOREIGN KEY (route_id) REFERENCES routes(route_id) ON DELETE CASCADE
     )`);
+    const [distance] = await db.query("SHOW COLUMNS FROM buses LIKE 'distance_km'");
+    if (!distance.length) {
+        await db.query("ALTER TABLE buses ADD COLUMN distance_km INT, ADD COLUMN travel_min INT, ADD COLUMN frequency_min INT, ADD COLUMN delay_min INT");
+    }
+    const [old] = await db.query("SELECT bus_id FROM buses WHERE distance_km IS NULL");
+    for (const bus of old) await db.query("UPDATE buses SET ? WHERE bus_id = ?", [tripDetails(), bus.bus_id]);
     app.listen(PORT, () => console.log(`Smart Move server running on port ${PORT} (saved routes ready)`));
 }
 
