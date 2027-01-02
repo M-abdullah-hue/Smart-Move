@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 const mysql = require("mysql2/promise");
 const cors = require("cors");
@@ -25,7 +26,9 @@ const db = mysql.createPool({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    port: process.env.DB_PORT
+    port: process.env.DB_PORT,
+    // Cloud databases require an encrypted connection
+    ssl: process.env.DB_SSL === "true" ? { minVersion: "TLSv1.2" } : undefined
 });
 
 /* ---------- Helpers ---------- */
@@ -262,6 +265,9 @@ app.delete("/api/saved-routes/:routeId", authenticateToken, async (req, res) => 
 });
 
 /* ---------- Errors ---------- */
+
+// Serves the built frontend (npm run build) from the same address as the API
+app.use(express.static(path.join(__dirname, "..", "dist")));
 
 app.use((req, res) => res.status(404).json({ message: "Not found." }));
 
