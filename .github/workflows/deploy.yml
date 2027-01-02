@@ -1,0 +1,15 @@
+name: Deployment
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  live-site:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://smart-move-6lx6.onrender.com/
+    steps:
+      - name: Check the website is up
+        run: curl --fail --retry 10 --retry-delay 15 --retry-all-errors https://smart-move-6lx6.onrender.com/
